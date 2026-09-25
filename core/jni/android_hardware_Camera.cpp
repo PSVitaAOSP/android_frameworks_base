@@ -41,6 +41,9 @@ enum {
     CAMERA_HAL_API_VERSION_NORMAL_CONNECT = -2,
 };
 
+// Each file has its own fields_t: keep them out of the one-definition
+// rule (ThinLTO unifies debug-info types by their mangled name).
+namespace {
 struct fields_t {
     jfieldID    context;
     jfieldID    facing;
@@ -63,6 +66,7 @@ struct fields_t {
     jmethodID   face_constructor;
     jmethodID   point_constructor;
 };
+}  // namespace
 
 static fields_t fields;
 static Mutex sLock;

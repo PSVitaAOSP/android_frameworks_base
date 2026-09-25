@@ -48,12 +48,16 @@ static const char* const OutOfResourcesException =
 static const char* const IllegalStateException = "java/lang/IllegalStateException";
 const char* const kSurfaceTextureClassPathName = "android/graphics/SurfaceTexture";
 
+// Each file has its own fields_t: keep them out of the one-definition
+// rule (ThinLTO unifies debug-info types by their mangled name).
+namespace {
 struct fields_t {
     jfieldID  surfaceTexture;
     jfieldID  producer;
     jfieldID  frameAvailableListener;
     jmethodID postEvent;
 };
+}  // namespace
 static fields_t fields;
 
 // Get an ID that's unique within this process.
