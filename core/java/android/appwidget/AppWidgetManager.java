@@ -1143,6 +1143,9 @@ public class AppWidgetManager {
      * {@link #requestPinAppWidget(ComponentName, Bundle, PendingIntent)}
      */
     public boolean isRequestPinAppWidgetSupported() {
+        if (mService == null) {
+            return false;
+        }
         try {
             return mService.isRequestPinAppWidgetSupported();
         } catch (RemoteException e) {
@@ -1192,6 +1195,9 @@ public class AppWidgetManager {
      */
     public boolean requestPinAppWidget(@NonNull ComponentName provider,
             @Nullable Bundle extras, @Nullable PendingIntent successCallback) {
+        if (mService == null) {
+            return false;
+        }
         try {
             return mService.requestPinAppWidget(mPackageName, provider, extras,
                     successCallback == null ? null : successCallback.getIntentSender());

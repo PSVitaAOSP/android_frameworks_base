@@ -804,8 +804,10 @@ final class SystemServiceRegistry {
         registerService(Context.APPWIDGET_SERVICE, AppWidgetManager.class,
                 new CachedServiceFetcher<AppWidgetManager>() {
             @Override
-            public AppWidgetManager createService(ContextImpl ctx) throws ServiceNotFoundException {
-                IBinder b = ServiceManager.getServiceOrThrow(Context.APPWIDGET_SERVICE);
+            public AppWidgetManager createService(ContextImpl ctx) {
+                // Without FEATURE_APP_WIDGETS there is no service: the manager's calls
+                // answer empty (each checks mService), not every app a null manager
+                IBinder b = ServiceManager.getService(Context.APPWIDGET_SERVICE);
                 return new AppWidgetManager(ctx, IAppWidgetService.Stub.asInterface(b));
             }});
 
