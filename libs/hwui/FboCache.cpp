@@ -28,7 +28,7 @@ namespace uirenderer {
 ///////////////////////////////////////////////////////////////////////////////
 
 FboCache::FboCache()
-        : mMaxSize(0) {}
+        : mMaxSize(32) {}
 
 FboCache::~FboCache() {
     clear();

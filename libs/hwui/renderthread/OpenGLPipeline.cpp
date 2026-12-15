@@ -24,6 +24,7 @@
 #include "renderstate/RenderState.h"
 #include "OpenGLReadback.h"
 
+#include <GLES2/gl2ext.h>
 #include <cutils/properties.h>
 #include <strings.h>
 
@@ -110,8 +111,14 @@ bool OpenGLPipeline::swapBuffers(const Frame& frame, bool drew, const SkRect& sc
 
     *requireSwap = drew || mEglManager.damageRequiresSwap();
 
-    if (*requireSwap && (CC_UNLIKELY(!mEglManager.swapBuffers(frame, screenDirty)))) {
-        return false;
+    if (*requireSwap) {
+        if (Caches::getInstance().extensions().hasDiscardFramebuffer()) {
+            static const GLenum kAttachments[] = { GL_DEPTH_EXT, GL_STENCIL_EXT };
+            glDiscardFramebufferEXT(GL_FRAMEBUFFER, 2, kAttachments);
+        }
+        if (CC_UNLIKELY(!mEglManager.swapBuffers(frame, screenDirty))) {
+            return false;
+        }
     }
 
     return *requireSwap;
