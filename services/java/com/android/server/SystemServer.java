@@ -779,10 +779,6 @@ public final class SystemServer {
             ServiceManager.addService("scheduling_policy", new SchedulingPolicyService());
             traceEnd();
 
-            traceBeginAndSlog("StartTelecomLoaderService");
-            mSystemServiceManager.startService(TelecomLoaderService.class);
-            traceEnd();
-
             traceBeginAndSlog("StartTelephonyRegistry");
             telephonyRegistry = new TelephonyRegistry(context);
             ServiceManager.addService("telephony.registry", telephonyRegistry);
@@ -1351,13 +1347,6 @@ public final class SystemServer {
                     mSystemServiceManager.startService(GestureLauncherService.class);
                     traceEnd();
                 }
-                traceBeginAndSlog("StartSensorNotification");
-                mSystemServiceManager.startService(SensorNotificationService.class);
-                traceEnd();
-
-                traceBeginAndSlog("StartContextHubSystemService");
-                mSystemServiceManager.startService(ContextHubSystemService.class);
-                traceEnd();
             }
 
             traceBeginAndSlog("StartDiskStatsService");
