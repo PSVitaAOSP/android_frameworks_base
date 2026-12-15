@@ -117,8 +117,8 @@ OffscreenBuffer::~OffscreenBuffer() {
 ///////////////////////////////////////////////////////////////////////////////
 
 OffscreenBufferPool::OffscreenBufferPool()
-     // 4 screen-sized RGBA_8888 textures
-    : mMaxSize(DeviceInfo::multiplyByResolution(4 * 4)) {
+     // 2 screen-sized RGBA_8888 textures (512 MiB Vita)
+    : mMaxSize(DeviceInfo::multiplyByResolution(4 * 2)) {
 }
 
 OffscreenBufferPool::~OffscreenBufferPool() {
