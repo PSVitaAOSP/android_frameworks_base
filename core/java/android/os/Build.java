@@ -904,8 +904,8 @@ public class Build {
      * @hide
      */
     public static boolean isBuildConsistent() {
-        // Don't care on eng builds.  Incremental build may trigger false negative.
-        if (IS_ENG) return true;
+        // Don't care on eng/userdebug builds. Incremental builds may trigger false negatives.
+        if (IS_ENG || IS_USERDEBUG) return true;
 
         if (IS_TREBLE_ENABLED && SELinux.isSELinuxEnabled()) {
             int result = VintfObject.verify(new String[0]);
