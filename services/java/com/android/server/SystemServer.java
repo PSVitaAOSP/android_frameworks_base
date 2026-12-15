@@ -254,7 +254,7 @@ public final class SystemServer {
 
 
     private Future<?> mSensorServiceStart;
-    private Future<?> mZygotePreload;
+    private volatile Future<?> mZygotePreload;
 
     /**
      * Start the sensor service. This is a blocking call and can take time.
@@ -974,13 +974,15 @@ public final class SystemServer {
             traceEnd();
         }
 
-        traceBeginAndSlog("PerformFstrimIfNeeded");
-        try {
-            mPackageManagerService.performFstrimIfNeeded();
-        } catch (Throwable e) {
-            reportWtf("performing fstrim", e);
-        }
-        traceEnd();
+        com.android.internal.os.BackgroundThread.getHandler().postDelayed(() -> {
+            new Thread(() -> {
+                try {
+                    mPackageManagerService.performFstrimIfNeeded();
+                } catch (Throwable e) {
+                    reportWtf("performing fstrim", e);
+                }
+            }, "PerformFstrim").start();
+        }, 15000);
 
         if (mFactoryTestMode != FactoryTest.FACTORY_TEST_LOW_LEVEL) {
             if (!disableNonCoreServices) {
@@ -1701,18 +1703,21 @@ public final class SystemServer {
             }
             traceEnd();
 
-            // Defer WebView preparation past SystemUI/Trebuchet first-frame boot window.
+            // Defer WebView preparation briefly past SystemUI/Trebuchet launch.
             final String WEBVIEW_PREPARATION = "WebViewFactoryPreparation";
-            Future<?> webviewPrep = null;
             if (!mOnlyCore) {
                 com.android.internal.os.BackgroundThread.getHandler().postDelayed(() -> {
                     new Thread(() -> {
-                        Slog.i(TAG, WEBVIEW_PREPARATION);
-                        ConcurrentUtils.waitForFutureNoInterrupt(mZygotePreload, "Zygote preload");
-                        mZygotePreload = null;
-                        mWebViewUpdateService.prepareWebViewInSystemServer();
+                        try {
+                            Slog.i(TAG, WEBVIEW_PREPARATION);
+                            ConcurrentUtils.waitForFutureNoInterrupt(mZygotePreload, "Zygote preload");
+                            mZygotePreload = null;
+                            mWebViewUpdateService.prepareWebViewInSystemServer();
+                        } catch (Throwable e) {
+                            reportWtf("preparing WebView", e);
+                        }
                     }, WEBVIEW_PREPARATION).start();
-                }, 4000);
+                }, 1500);
             }
 
             if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
@@ -1781,10 +1786,6 @@ public final class SystemServer {
             // It is now okay to let the various system services start their
             // third party code...
             traceBeginAndSlog("PhaseThirdPartyAppsCanStart");
-            // confirm webview completion before starting 3rd party
-            if (webviewPrep != null) {
-                ConcurrentUtils.waitForFutureNoInterrupt(webviewPrep, WEBVIEW_PREPARATION);
-            }
             mSystemServiceManager.startBootPhase(
                     SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
             traceEnd();
