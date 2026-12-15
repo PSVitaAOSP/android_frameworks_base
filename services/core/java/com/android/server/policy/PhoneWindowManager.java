@@ -8180,6 +8180,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     @Override
     public boolean canDismissBootAnimation() {
+        if (SystemProperties.getBoolean("ro.lockscreen.disable.default", false)) {
+            return true;
+        }
         synchronized (mLock) {
             return mKeyguardDrawComplete;
         }

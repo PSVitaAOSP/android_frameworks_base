@@ -219,7 +219,7 @@ public final class SystemServer {
 
     // maximum number of binder threads used for system_server
     // will be higher than the system default
-    private static final int sMaxBinderThreads = 31;
+    private static final int sMaxBinderThreads = 16;
 
     /**
      * Default theme used by the system context. This is used to style
