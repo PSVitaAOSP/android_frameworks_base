@@ -3470,20 +3470,8 @@ public class PackageManagerService extends IPackageManager.Stub
         // NOTE: When no BUILD_NUMBER is set by the build system, it defaults to a build
         // that starts with "eng." to signify that this is an engineering build and not
         // destined for release.
-        if (Build.IS_USERDEBUG && Build.VERSION.INCREMENTAL.startsWith("eng.")) {
-            Slog.w(TAG, "Wiping cache directory because the system partition changed.");
-
-            // Heuristic: If the /system directory has been modified recently due to an "adb sync"
-            // or a regular make, then blow away the cache. Note that mtimes are *NOT* reliable
-            // in general and should not be used for production changes. In this specific case,
-            // we know that they will work.
-            File frameworkDir = new File(Environment.getRootDirectory(), "framework");
-            if (cacheDir.lastModified() < frameworkDir.lastModified()) {
-                FileUtils.deleteContents(cacheBaseDir);
-                cacheDir = FileUtils.createDir(cacheBaseDir, PACKAGE_PARSER_CACHE_VERSION);
-            }
-        }
-
+        // Rely on isUpgrade (ro.build.fingerprint change) above rather than
+        // mtime heuristics that misfire when the device RTC lags behind host mtimes.
         return cacheDir;
     }
 
