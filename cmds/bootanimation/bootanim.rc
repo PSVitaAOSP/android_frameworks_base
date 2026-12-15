@@ -2,6 +2,8 @@ service bootanim /system/bin/bootanimation
     class core animation
     user graphics
     group graphics audio
+    priority 10
+    ioprio idle 7
     disabled
     oneshot
     writepid /dev/stune/top-app/tasks
