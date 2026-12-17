@@ -243,12 +243,8 @@ cc_library {
     name: "libhwui",
     defaults: [
         "libhwui_defaults",
-
-        // Enables fine-grained GLES error checking
-        // If enabled, every GLES call is wrapped & error checked
-        // Has moderate overhead
-        "hwui_enable_opengl_validation",
-],
+    ],
+    cflags: ["-O3"],
 }
 
 // ------------------------
