@@ -33,6 +33,7 @@ namespace android {
 
 static const char* QTAGUID_IFACE_STATS = "/proc/net/xt_qtaguid/iface_stat_fmt";
 static const char* QTAGUID_UID_STATS = "/proc/net/xt_qtaguid/stats";
+static const char* PROC_NET_DEV = "/proc/net/dev";
 
 // NOTE: keep these in sync with TrafficStats.java
 static const uint64_t UNKNOWN = -1;
@@ -74,10 +75,53 @@ static uint64_t getStatsType(struct Stats* stats, StatsType type) {
     }
 }
 
+static int parseProcNetDev(const char* iface, struct Stats* stats) {
+    FILE *fp = fopen(PROC_NET_DEV, "r");
+    if (fp == NULL) {
+        return -1;
+    }
+
+    char buffer[384];
+    uint64_t rxBytes, rxPackets, txBytes, txPackets;
+
+    while (fgets(buffer, sizeof(buffer), fp) != NULL) {
+        char* colon = strchr(buffer, ':');
+        if (colon == NULL) {
+            continue;
+        }
+        *colon = '\0';
+        char* cur_iface = buffer;
+        while (*cur_iface == ' ' || *cur_iface == '\t') {
+            cur_iface++;
+        }
+        if (!iface && !strcmp(cur_iface, "lo")) {
+            continue;
+        }
+        if (!iface || !strcmp(iface, cur_iface)) {
+            if (sscanf(colon + 1,
+                    "%" SCNu64 " %" SCNu64 " %*s %*s %*s %*s %*s %*s %" SCNu64 " %" SCNu64,
+                    &rxBytes, &rxPackets, &txBytes, &txPackets) == 4) {
+                stats->rxBytes += rxBytes;
+                stats->rxPackets += rxPackets;
+                stats->txBytes += txBytes;
+                stats->txPackets += txPackets;
+            }
+        }
+    }
+
+    stats->tcpRxPackets = UNKNOWN;
+    stats->tcpTxPackets = UNKNOWN;
+
+    if (fclose(fp) != 0) {
+        return -1;
+    }
+    return 0;
+}
+
 static int parseIfaceStats(const char* iface, struct Stats* stats) {
     FILE *fp = fopen(QTAGUID_IFACE_STATS, "r");
     if (fp == NULL) {
-        return -1;
+        return parseProcNetDev(iface, stats);
     }
 
     char buffer[384];
