@@ -244,6 +244,11 @@ cc_library {
     defaults: [
         "libhwui_defaults",
     ],
+    arch: {
+        arm: {
+            instruction_set: "arm",
+        },
+    },
     cflags: ["-O3"],
 }
 
