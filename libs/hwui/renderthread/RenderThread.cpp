@@ -326,20 +326,41 @@ void RenderThread::drainDisplayEventQueue() {
     }
 }
 
+static void addUniqueCallback(std::vector<IFrameCallback*>& list, IFrameCallback* callback) {
+    for (IFrameCallback* existing : list) {
+        if (existing == callback) {
+            return;
+        }
+    }
+    list.push_back(callback);
+}
+
+static bool eraseCallback(std::vector<IFrameCallback*>& list, IFrameCallback* callback) {
+    for (size_t i = 0; i < list.size(); i++) {
+        if (list[i] == callback) {
+            list[i] = list.back();
+            list.pop_back();
+            return true;
+        }
+    }
+    return false;
+}
+
 void RenderThread::dispatchFrameCallbacks() {
     ATRACE_CALL();
     mFrameCallbackTaskPending = false;
 
-    std::set<IFrameCallback*> callbacks;
-    mFrameCallbacks.swap(callbacks);
+    mDispatchingFrameCallbacks.clear();
+    mFrameCallbacks.swap(mDispatchingFrameCallbacks);
 
-    if (callbacks.size()) {
+    if (mDispatchingFrameCallbacks.size()) {
         // Assume one of them will probably animate again so preemptively
         // request the next vsync in case it occurs mid-frame
         requestVsync();
-        for (std::set<IFrameCallback*>::iterator it = callbacks.begin(); it != callbacks.end(); it++) {
-            (*it)->doFrame();
+        for (IFrameCallback* callback : mDispatchingFrameCallbacks) {
+            callback->doFrame();
         }
+        mDispatchingFrameCallbacks.clear();
     }
 }
 
@@ -388,8 +409,9 @@ bool RenderThread::threadLoop() {
 
         if (mPendingRegistrationFrameCallbacks.size() && !mFrameCallbackTaskPending) {
             drainDisplayEventQueue();
-            mFrameCallbacks.insert(
-                    mPendingRegistrationFrameCallbacks.begin(), mPendingRegistrationFrameCallbacks.end());
+            for (IFrameCallback* callback : mPendingRegistrationFrameCallbacks) {
+                addUniqueCallback(mFrameCallbacks, callback);
+            }
             mPendingRegistrationFrameCallbacks.clear();
             requestVsync();
         }
@@ -447,19 +469,18 @@ void RenderThread::remove(RenderTask* task) {
 }
 
 void RenderThread::postFrameCallback(IFrameCallback* callback) {
-    mPendingRegistrationFrameCallbacks.insert(callback);
+    addUniqueCallback(mPendingRegistrationFrameCallbacks, callback);
 }
 
 bool RenderThread::removeFrameCallback(IFrameCallback* callback) {
-    size_t erased;
-    erased = mFrameCallbacks.erase(callback);
-    erased |= mPendingRegistrationFrameCallbacks.erase(callback);
+    bool erased = eraseCallback(mFrameCallbacks, callback);
+    erased |= eraseCallback(mPendingRegistrationFrameCallbacks, callback);
     return erased;
 }
 
 void RenderThread::pushBackFrameCallback(IFrameCallback* callback) {
-    if (mFrameCallbacks.erase(callback)) {
-        mPendingRegistrationFrameCallbacks.insert(callback);
+    if (eraseCallback(mFrameCallbacks, callback)) {
+        addUniqueCallback(mPendingRegistrationFrameCallbacks, callback);
     }
 }
 

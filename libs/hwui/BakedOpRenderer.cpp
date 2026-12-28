@@ -21,6 +21,7 @@
 #include "GlopBuilder.h"
 #include "renderstate/OffscreenBufferPool.h"
 #include "renderstate/RenderState.h"
+#include "utils/FatVector.h"
 #include "utils/GLUtils.h"
 #include "VertexBuffer.h"
 
@@ -195,8 +196,8 @@ Texture* BakedOpRenderer::getTexture(Bitmap* bitmap) {
 }
 
 void BakedOpRenderer::drawRects(const float* rects, int count, const SkPaint* paint) {
-    std::vector<Vertex> vertices;
-    vertices.reserve(count);
+    FatVector<Vertex, 16> vertices;
+    vertices.resize(count);
     Vertex* vertex = vertices.data();
 
     for (int index = 0; index < count; index += 4) {
@@ -229,14 +230,14 @@ void BakedOpRenderer::drawRects(const float* rects, int count, const SkPaint* pa
 
 // clears and re-fills stencil with provided rendertarget space quads,
 // and then put stencil into test mode
-void BakedOpRenderer::setupStencilQuads(std::vector<Vertex>& quadVertices,
+void BakedOpRenderer::setupStencilQuads(Vertex* quadVertices, size_t vertexCount,
         int incrementThreshold) {
     mRenderState.stencil().enableWrite(incrementThreshold);
     mRenderState.stencil().clear();
     Glop glop;
     GlopBuilder(mRenderState, mCaches, &glop)
             .setRoundRectClipState(nullptr)
-            .setMeshIndexedQuads(quadVertices.data(), quadVertices.size() / 4)
+            .setMeshIndexedQuads(quadVertices, vertexCount / 4)
             .setFillBlack()
             .setTransform(Matrix4::identity(), TransformFlags::None)
             .setModelViewIdentityEmptyBounds()
@@ -249,7 +250,7 @@ void BakedOpRenderer::setupStencilRectList(const ClipBase* clip) {
     LOG_ALWAYS_FATAL_IF(clip->mode != ClipMode::RectangleList, "can't rectlist clip without rectlist");
     auto&& rectList = reinterpret_cast<const ClipRectList*>(clip)->rectList;
     int quadCount = rectList.getTransformedRectanglesCount();
-    std::vector<Vertex> rectangleVertices;
+    FatVector<Vertex, 32> rectangleVertices;
     rectangleVertices.reserve(quadCount * 4);
     for (int i = 0; i < quadCount; i++) {
         const TransformedRectangle& tr(rectList.getTransformedRectangle(i));
@@ -276,14 +277,15 @@ void BakedOpRenderer::setupStencilRectList(const ClipBase* clip) {
             }
         }
     }
-    setupStencilQuads(rectangleVertices, rectList.getTransformedRectanglesCount());
+    setupStencilQuads(rectangleVertices.data(), rectangleVertices.size(),
+            rectList.getTransformedRectanglesCount());
 }
 
 void BakedOpRenderer::setupStencilRegion(const ClipBase* clip) {
     LOG_ALWAYS_FATAL_IF(clip->mode != ClipMode::Region, "can't region clip without region");
     auto&& region = reinterpret_cast<const ClipRegion*>(clip)->region;
 
-    std::vector<Vertex> regionVertices;
+    FatVector<Vertex, 32> regionVertices;
     SkRegion::Cliperator it(region, clip->rect.toSkIRect());
     while (!it.done()) {
         const SkIRect& r = it.rect();
@@ -293,7 +295,7 @@ void BakedOpRenderer::setupStencilRegion(const ClipBase* clip) {
         regionVertices.push_back(Vertex{(float)r.fRight, (float)r.fBottom});
         it.next();
     }
-    setupStencilQuads(regionVertices, 0);
+    setupStencilQuads(regionVertices.data(), regionVertices.size(), 0);
 }
 
 void BakedOpRenderer::prepareRender(const Rect* dirtyBounds, const ClipBase* clip) {

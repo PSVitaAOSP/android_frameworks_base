@@ -147,12 +147,13 @@ private:
 
     DisplayEventReceiver* mDisplayEventReceiver;
     bool mVsyncRequested;
-    std::set<IFrameCallback*> mFrameCallbacks;
+    std::vector<IFrameCallback*> mFrameCallbacks;
+    std::vector<IFrameCallback*> mDispatchingFrameCallbacks;
     // We defer the actual registration of these callbacks until
     // both mQueue *and* mDisplayEventReceiver have been drained off all
     // immediate events. This makes sure that we catch the next vsync, not
     // the previous one
-    std::set<IFrameCallback*> mPendingRegistrationFrameCallbacks;
+    std::vector<IFrameCallback*> mPendingRegistrationFrameCallbacks;
     bool mFrameCallbackTaskPending;
     DispatchFrameCallbacks* mFrameCallbackTask;
 

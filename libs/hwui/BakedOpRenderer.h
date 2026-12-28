@@ -114,7 +114,7 @@ private:
     void prepareRender(const Rect* dirtyBounds, const ClipBase* clip);
     void setupStencilRectList(const ClipBase* clip);
     void setupStencilRegion(const ClipBase* clip);
-    void setupStencilQuads(std::vector<Vertex>& quadVertices, int incrementThreshold);
+    void setupStencilQuads(Vertex* quadVertices, size_t vertexCount, int incrementThreshold);
 
     RenderState& mRenderState;
     Caches& mCaches;

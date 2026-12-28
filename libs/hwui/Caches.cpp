@@ -251,7 +251,11 @@ void Caches::flush(FlushMode mode) {
     }
 
     clearGarbage();
-    glFinish();
+    if (mode == FlushMode::Full) {
+        glFinish();
+    } else {
+        glFlush();
+    }
     // Errors during cleanup should be considered non-fatal, dump them and
     // and move on. TODO: All errors or just errors like bad surface?
     GLUtils::dumpGLErrors();
