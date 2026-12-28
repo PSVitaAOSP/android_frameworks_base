@@ -907,7 +907,7 @@ public class Build {
         // Don't care on eng builds.  Incremental build may trigger false negative.
         if (IS_ENG) return true;
 
-        if (IS_TREBLE_ENABLED) {
+        if (IS_TREBLE_ENABLED && SELinux.isSELinuxEnabled()) {
             int result = VintfObject.verify(new String[0]);
 
             if (result != 0) {
