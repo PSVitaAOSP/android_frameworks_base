@@ -112,6 +112,18 @@ public class Build {
     public static final boolean IS_EMULATOR = getString("ro.kernel.qemu").equals("1");
 
     /**
+     * A multiplier for various timeouts on the system.
+     *
+     * The intent is that products targeting software emulators that are orders of magnitude slower
+     * than real hardware may set this to a large number. On real devices and hardware-accelerated
+     * virtualized devices this should not be set.
+     *
+     * @hide
+     */
+    public static final int HW_TIMEOUT_MULTIPLIER =
+        SystemProperties.getInt("ro.hw_timeout_multiplier", 1);
+
+    /**
      * A hardware serial number, if available. Alphanumeric only, case-insensitive.
      * For apps targeting SDK higher than {@link Build.VERSION_CODES#N_MR1} this
      * field is set to {@link Build#UNKNOWN}.
