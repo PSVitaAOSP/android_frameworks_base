@@ -449,7 +449,7 @@ public class ImageWallpaper extends WallpaperService {
                         if (needsReset) {
                             mWallpaperManager.forgetLoadedWallpaper();
                         }
-                        return mWallpaperManager.getBitmap();
+                        return takeBitmap();
                     } catch (RuntimeException | OutOfMemoryError e) {
                         exception = e;
                     }
@@ -475,7 +475,7 @@ public class ImageWallpaper extends WallpaperService {
                         }
 
                         try {
-                            return mWallpaperManager.getBitmap();
+                            return takeBitmap();
                         } catch (RuntimeException | OutOfMemoryError e) {
                             Log.w(TAG, "Unable to load default wallpaper!", e);
                         }
@@ -510,10 +510,24 @@ public class ImageWallpaper extends WallpaperService {
             }.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
         }
 
+        /**
+         * The wallpaper for this engine alone: WallpaperManager's cache would keep it after
+         * unloadWallpaper, and the pixels of each load would wait for a GC (up to 16 MiB of
+         * new native allocations in a foreground process).
+         */
+        private Bitmap takeBitmap() {
+            Bitmap b = mWallpaperManager.getBitmap();
+            mWallpaperManager.forgetLoadedWallpaper();
+            return b;
+        }
+
         private void unloadWallpaper(boolean forgetSize) {
             if (mLoader != null) {
                 mLoader.cancel(false);
                 mLoader = null;
+            }
+            if (mBackground != null) {
+                mBackground.recycle();
             }
             mBackground = null;
             if (forgetSize) {
