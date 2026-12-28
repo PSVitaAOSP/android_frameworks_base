@@ -198,25 +198,8 @@ public final class DropBoxManagerService extends SystemService {
 
     @Override
     public void onBootPhase(int phase) {
-        switch (phase) {
-            case PHASE_SYSTEM_SERVICES_READY:
-                IntentFilter filter = new IntentFilter();
-                filter.addAction(Intent.ACTION_DEVICE_STORAGE_LOW);
-                getContext().registerReceiver(mReceiver, filter);
-
-                mContentResolver.registerContentObserver(
-                    Settings.Global.CONTENT_URI, true,
-                    new ContentObserver(new Handler()) {
-                        @Override
-                        public void onChange(boolean selfChange) {
-                            mReceiver.onReceive(getContext(), (Intent) null);
-                        }
-                    });
-                break;
-
-            case PHASE_BOOT_COMPLETED:
-                mBooted = true;
-                break;
+        if (phase == PHASE_BOOT_COMPLETED) {
+            mBooted = true;
         }
     }
 
@@ -227,143 +210,13 @@ public final class DropBoxManagerService extends SystemService {
 
     public void add(DropBoxManager.Entry entry) {
         if (entry != null) entry.close();
-        return;
-    }
-
-    @SuppressWarnings("unused")
-    private void addUnused(DropBoxManager.Entry entry) {
-        File temp = null;
-        InputStream input = null;
-        OutputStream output = null;
-        final String tag = entry.getTag();
-        try {
-            int flags = entry.getFlags();
-            if ((flags & DropBoxManager.IS_EMPTY) != 0) throw new IllegalArgumentException();
-
-            init();
-            if (!isTagEnabled(tag)) return;
-            long max = trimToFit();
-            long lastTrim = System.currentTimeMillis();
-
-            byte[] buffer = new byte[mBlockSize];
-            input = entry.getInputStream();
-
-            // First, accumulate up to one block worth of data in memory before
-            // deciding whether to compress the data or not.
-
-            int read = 0;
-            while (read < buffer.length) {
-                int n = input.read(buffer, read, buffer.length - read);
-                if (n <= 0) break;
-                read += n;
-            }
-
-            // If we have at least one block, compress it -- otherwise, just write
-            // the data in uncompressed form.
-
-            temp = new File(mDropBoxDir, "drop" + Thread.currentThread().getId() + ".tmp");
-            int bufferSize = mBlockSize;
-            if (bufferSize > 4096) bufferSize = 4096;
-            if (bufferSize < 512) bufferSize = 512;
-            FileOutputStream foutput = new FileOutputStream(temp);
-            output = new BufferedOutputStream(foutput, bufferSize);
-            if (read == buffer.length && ((flags & DropBoxManager.IS_GZIPPED) == 0)) {
-                output = new GZIPOutputStream(output);
-                flags = flags | DropBoxManager.IS_GZIPPED;
-            }
-
-            do {
-                output.write(buffer, 0, read);
-
-                long now = System.currentTimeMillis();
-                if (now - lastTrim > 30 * 1000) {
-                    max = trimToFit();  // In case data dribbles in slowly
-                    lastTrim = now;
-                }
-
-                read = input.read(buffer);
-                if (read <= 0) {
-                    FileUtils.sync(foutput);
-                    output.close();  // Get a final size measurement
-                    output = null;
-                } else {
-                    output.flush();  // So the size measurement is pseudo-reasonable
-                }
-
-                long len = temp.length();
-                if (len > max) {
-                    Slog.w(TAG, "Dropping: " + tag + " (" + temp.length() + " > " + max + " bytes)");
-                    temp.delete();
-                    temp = null;  // Pass temp = null to createEntry() to leave a tombstone
-                    break;
-                }
-            } while (read > 0);
-
-            long time = createEntry(temp, tag, flags);
-            temp = null;
-
-            final Intent dropboxIntent = new Intent(DropBoxManager.ACTION_DROPBOX_ENTRY_ADDED);
-            dropboxIntent.putExtra(DropBoxManager.EXTRA_TAG, tag);
-            dropboxIntent.putExtra(DropBoxManager.EXTRA_TIME, time);
-            if (!mBooted) {
-                dropboxIntent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
-            }
-            // Call sendBroadcast after returning from this call to avoid deadlock. In particular
-            // the caller may be holding the WindowManagerService lock but sendBroadcast requires a
-            // lock in ActivityManagerService. ActivityManagerService has been caught holding that
-            // very lock while waiting for the WindowManagerService lock.
-            mHandler.sendMessage(mHandler.obtainMessage(MSG_SEND_BROADCAST, dropboxIntent));
-        } catch (IOException e) {
-            Slog.e(TAG, "Can't write: " + tag, e);
-        } finally {
-            IoUtils.closeQuietly(output);
-            IoUtils.closeQuietly(input);
-            entry.close();
-            if (temp != null) temp.delete();
-        }
     }
 
     public boolean isTagEnabled(String tag) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            return !"disabled".equals(Settings.Global.getString(
-                    mContentResolver, Settings.Global.DROPBOX_TAG_PREFIX + tag));
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
+        return false;
     }
 
     public synchronized DropBoxManager.Entry getNextEntry(String tag, long millis) {
-        if (getContext().checkCallingOrSelfPermission(android.Manifest.permission.READ_LOGS)
-                != PackageManager.PERMISSION_GRANTED) {
-            throw new SecurityException("READ_LOGS permission required");
-        }
-
-        try {
-            init();
-        } catch (IOException e) {
-            Slog.e(TAG, "Can't init", e);
-            return null;
-        }
-
-        FileList list = tag == null ? mAllFiles : mFilesByTag.get(tag);
-        if (list == null) return null;
-
-        for (EntryFile entry : list.contents.tailSet(new EntryFile(millis + 1))) {
-            if (entry.tag == null) continue;
-            if ((entry.flags & DropBoxManager.IS_EMPTY) != 0) {
-                return new DropBoxManager.Entry(entry.tag, entry.timestampMillis);
-            }
-            final File file = entry.getFile(mDropBoxDir);
-            try {
-                return new DropBoxManager.Entry(
-                        entry.tag, entry.timestampMillis, file, entry.flags);
-            } catch (IOException e) {
-                Slog.wtf(TAG, "Can't read: " + file, e);
-                // Continue to next file
-            }
-        }
-
         return null;
     }
 

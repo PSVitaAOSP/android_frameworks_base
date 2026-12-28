@@ -1701,21 +1701,18 @@ public final class SystemServer {
             }
             traceEnd();
 
-            // No dependency on Webview preparation in system server. But this should
-            // be completed before allowring 3rd party
+            // Defer WebView preparation past SystemUI/Trebuchet first-frame boot window.
             final String WEBVIEW_PREPARATION = "WebViewFactoryPreparation";
             Future<?> webviewPrep = null;
             if (!mOnlyCore) {
-                webviewPrep = SystemServerInitThreadPool.get().submit(() -> {
-                    Slog.i(TAG, WEBVIEW_PREPARATION);
-                    TimingsTraceLog traceLog = new TimingsTraceLog(
-                            SYSTEM_SERVER_TIMING_ASYNC_TAG, Trace.TRACE_TAG_SYSTEM_SERVER);
-                    traceLog.traceBegin(WEBVIEW_PREPARATION);
-                    ConcurrentUtils.waitForFutureNoInterrupt(mZygotePreload, "Zygote preload");
-                    mZygotePreload = null;
-                    mWebViewUpdateService.prepareWebViewInSystemServer();
-                    traceLog.traceEnd();
-                }, WEBVIEW_PREPARATION);
+                com.android.internal.os.BackgroundThread.getHandler().postDelayed(() -> {
+                    new Thread(() -> {
+                        Slog.i(TAG, WEBVIEW_PREPARATION);
+                        ConcurrentUtils.waitForFutureNoInterrupt(mZygotePreload, "Zygote preload");
+                        mZygotePreload = null;
+                        mWebViewUpdateService.prepareWebViewInSystemServer();
+                    }, WEBVIEW_PREPARATION).start();
+                }, 4000);
             }
 
             if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
