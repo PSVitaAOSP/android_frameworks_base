@@ -2710,15 +2710,18 @@ public final class ActiveServices {
                 }
             }
 
-            // If unbound while waiting to start, remove the pending service
-            mPendingServices.remove(s);
-
             if ((c.flags&Context.BIND_AUTO_CREATE) != 0) {
                 boolean hasAutoCreate = s.hasAutoCreateConnections();
                 if (!hasAutoCreate) {
                     if (s.tracker != null) {
                         s.tracker.setBound(false, mAm.mProcessStats.getMemFactorLocked(),
                                 SystemClock.uptimeMillis());
+                    }
+                    if (!s.startRequested) {
+                        // Only drop from mPendingServices when no other auto-create binding
+                        // or explicit start still needs this service to launch when its
+                        // process finishes attaching.
+                        mPendingServices.remove(s);
                     }
                 }
                 bringDownServiceIfNeededLocked(s, true, hasAutoCreate);
