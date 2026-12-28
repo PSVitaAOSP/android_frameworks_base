@@ -598,9 +598,12 @@ public class NavigationBarView extends FrameLayout implements PluginListener<Nav
         for (int i=0; i<4; i++) {
             mRotatedViews[i].setVisibility(View.GONE);
         }
-        mCurrentView = mRotatedViews[rot];
+        // The layout follows the bar's shape, not the rotation: a display that is wider than
+        // tall at rotation 0 has its bar at the side there (PhoneWindowManager's
+        // navigationBarPosition), and at the bottom when turned.
+        mCurrentView = mRotatedViews[mVertical ? Surface.ROTATION_90 : Surface.ROTATION_0];
         mCurrentView.setVisibility(View.VISIBLE);
-        mNavigationInflaterView.setAlternativeOrder(rot == Surface.ROTATION_90);
+        mNavigationInflaterView.setAlternativeOrder(mVertical && rot != Surface.ROTATION_270);
         for (int i = 0; i < mButtonDispatchers.size(); i++) {
             mButtonDispatchers.valueAt(i).setCurrentView(mCurrentView);
         }
