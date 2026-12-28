@@ -4,6 +4,8 @@ service bootanim /system/bin/bootanimation
     group graphics audio
     priority 10
     ioprio idle 7
+    setenv MESA_SHADER_CACHE_DISABLE false
+    setenv MESA_SHADER_CACHE_DIR /data/mesa
     disabled
     oneshot
     writepid /dev/stune/top-app/tasks

@@ -75,7 +75,6 @@ public class SystemUIApplication extends Application implements SysUiServiceProv
             KeyguardViewMediator.class,
             Recents.class,
             VolumeUI.class,
-            Divider.class,
             SystemBars.class,
             StorageNotification.class,
             PowerUI.class,
