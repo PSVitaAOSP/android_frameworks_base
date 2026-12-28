@@ -250,6 +250,16 @@ cc_library {
         },
     },
     cflags: ["-O3"],
+    target: {
+        android_arm: {
+            cflags: [
+                "-fprofile-use=device/sony/vita/pgo/hwui.profdata",
+                "-Wno-profile-instr-out-of-date",
+                "-Wno-profile-instr-unprofiled",
+                "-Wno-backend-plugin",
+            ],
+        },
+    },
 }
 
 // ------------------------
