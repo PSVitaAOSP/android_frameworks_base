@@ -24,6 +24,7 @@
 #include "utils/GLUtils.h"
 #include "VertexBuffer.h"
 
+#include <GLES2/gl2ext.h>
 #include <algorithm>
 
 namespace android {
@@ -83,6 +84,10 @@ void BakedOpRenderer::startRepaintLayer(OffscreenBuffer* offscreenBuffer, const 
 
 void BakedOpRenderer::endLayer() {
     if (mRenderTarget.stencil) {
+        if (mCaches.extensions().hasDiscardFramebuffer()) {
+            const GLenum attachment = GL_STENCIL_ATTACHMENT;
+            glDiscardFramebufferEXT(GL_FRAMEBUFFER, 1, &attachment);
+        }
         // if stencil was used for clipping, detach it and return it to pool
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
         GL_CHECKPOINT(MODERATE);
