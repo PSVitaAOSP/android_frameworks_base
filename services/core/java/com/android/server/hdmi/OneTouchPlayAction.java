@@ -18,6 +18,7 @@ package com.android.server.hdmi;
 import android.hardware.hdmi.HdmiControlManager;
 import android.hardware.hdmi.IHdmiControlCallback;
 import android.hardware.hdmi.HdmiPlaybackClient.OneTouchPlayCallback;
+import android.hardware.tv.cec.V1_0.SendMessageResult;
 import android.os.RemoteException;
 import android.util.Slog;
 
@@ -90,7 +91,16 @@ final class OneTouchPlayAction extends HdmiCecFeatureAction {
 
     private void queryDevicePowerStatus() {
         sendCommand(HdmiCecMessageBuilder.buildGiveDevicePowerStatus(getSourceAddress(),
-                mTargetAddress));
+                mTargetAddress), new HdmiControlService.SendMessageCallback() {
+            @Override
+            public void onSendCompleted(int error) {
+                if (error == SendMessageResult.NACK
+                        && mState == STATE_WAITING_FOR_REPORT_POWER_STATUS) {
+                    invokeCallback(HdmiControlManager.RESULT_TARGET_NOT_AVAILABLE);
+                    finish();
+                }
+            }
+        });
     }
 
     @Override
