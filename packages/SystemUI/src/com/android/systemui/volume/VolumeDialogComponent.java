@@ -197,6 +197,9 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
         @Override
         public void onShowRequested(int reason) {
             ensureDialog();
+            if (mDialog instanceof VolumeDialogImpl) {
+                ((VolumeDialogImpl) mDialog).show(reason);
+            }
         }
         @Override public void onDismissRequested(int reason) {}
         @Override public void onStateChanged(VolumeDialogController.State state) {}
