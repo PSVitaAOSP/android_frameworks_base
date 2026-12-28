@@ -195,7 +195,8 @@ void RenderThread::initThreadLocals() {
             ISurfaceComposer::eDisplayIdMain));
     status_t status = SurfaceComposerClient::getDisplayInfo(dtoken, &mDisplayInfo);
     LOG_ALWAYS_FATAL_IF(status, "Failed to get display info\n");
-    nsecs_t frameIntervalNanos = static_cast<nsecs_t>(1000000000 / mDisplayInfo.fps);
+    const float fps = mDisplayInfo.fps > 0 ? mDisplayInfo.fps : 60.0f;
+    nsecs_t frameIntervalNanos = static_cast<nsecs_t>(1000000000 / fps);
     mTimeLord.setFrameInterval(frameIntervalNanos);
     initializeDisplayEventReceiver();
     mEglManager = new EglManager(*this);
