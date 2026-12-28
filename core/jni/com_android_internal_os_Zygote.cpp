@@ -229,8 +229,9 @@ static void PreApplicationInit() {
   // The child process sets this to indicate it's not the zygote.
   gMallocLeakZygoteChild = 1;
 
-  // Set the jemalloc decay time to 1.
-  mallopt(M_DECAY_TIME, 1);
+  // Set the jemalloc decay time to 3 (balances 512 MiB RAM pressure with
+  // avoiding per-second madvise churn during active gameplay).
+  mallopt(M_DECAY_TIME, 3);
 }
 
 static void EnableKeepCapabilities(JNIEnv* env) {
