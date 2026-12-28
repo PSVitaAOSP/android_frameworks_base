@@ -139,22 +139,7 @@ public class ImmersiveModeConfirmation {
 
     public void immersiveModeChangedLw(String pkg, boolean isImmersiveMode,
             boolean userSetupComplete, boolean navBarEmpty) {
-        mHandler.removeMessages(H.SHOW);
-        if (isImmersiveMode) {
-            final boolean disabled = WindowManagerPolicyControl.disableImmersiveConfirmation(pkg);
-            if (DEBUG) Slog.d(TAG, String.format("immersiveModeChanged() disabled=%s mConfirmed=%s",
-                    disabled, mConfirmed));
-            if (!disabled
-                    && (DEBUG_SHOW_EVERY_TIME || !mConfirmed)
-                    && userSetupComplete
-                    && !mVrModeEnabled
-                    && !navBarEmpty
-                    && !UserManager.isDeviceInDemoMode(mContext)) {
-                mHandler.sendEmptyMessageDelayed(H.SHOW, mShowDelayMs);
-            }
-        } else {
-            mHandler.sendEmptyMessage(H.HIDE);
-        }
+        return;
     }
 
     public boolean onPowerKeyDown(boolean isScreenOn, long time, boolean inImmersiveMode,
