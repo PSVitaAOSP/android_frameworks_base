@@ -149,6 +149,7 @@ public class VolumeDialogImpl implements VolumeDialog, TunerService.Tunable {
     private int mDensity;
 
     private boolean mShowFullZen;
+    private boolean mZenPanelInitialized;
     private TunerZenModePanel mZenPanel;
 
     public VolumeDialogImpl(Context context) {
@@ -288,14 +289,26 @@ public class VolumeDialogImpl implements VolumeDialog, TunerService.Tunable {
         mZenFooter = (ZenFooter) mDialog.findViewById(R.id.volume_zen_footer);
         mZenFooter.init(mZenModeController);
         mZenPanel = (TunerZenModePanel) mDialog.findViewById(R.id.tuner_zen_mode_panel);
-        mZenPanel.init(mZenModeController);
-        mZenPanel.setCallback(mZenPanelCallback);
+        if (mShowFullZen) {
+            ensureZenPanelInitialized();
+        }
+    }
+
+    private void ensureZenPanelInitialized() {
+        if (mZenPanel != null && !mZenPanelInitialized) {
+            mZenPanelInitialized = true;
+            mZenPanel.init(mZenModeController);
+            mZenPanel.setCallback(mZenPanelCallback);
+        }
     }
 
     @Override
     public void onTuningChanged(String key, String newValue) {
         if (SHOW_FULL_ZEN.equals(key)) {
             mShowFullZen = newValue != null && Integer.parseInt(newValue) != 0;
+            if (mShowFullZen) {
+                ensureZenPanelInitialized();
+            }
         }
     }
 
@@ -741,7 +754,7 @@ public class VolumeDialogImpl implements VolumeDialog, TunerService.Tunable {
         final boolean wasVisible = mZenFooter.getVisibility() == View.VISIBLE;
         final boolean visible = mState.zenMode != Global.ZEN_MODE_OFF
                 && (mAudioManager.isStreamAffectedByRingerMode(mActiveStream) || mExpanded)
-                && !mZenPanel.isEditing();
+                && !(mZenPanelInitialized && mZenPanel.isEditing());
 
         TransitionManager.endTransitions(mDialogView);
         TransitionManager.beginDelayedTransition(mDialogView, getTransition());
@@ -756,6 +769,7 @@ public class VolumeDialogImpl implements VolumeDialog, TunerService.Tunable {
         if (fullWasVisible != fullVisible) {
             Util.setVisOrGone(mZenPanel, fullVisible);
             if (fullVisible) {
+                ensureZenPanelInitialized();
                 mZenPanel.setZenState(mState.zenMode);
                 mZenPanel.setDoneListener(new OnClickListener() {
                     @Override

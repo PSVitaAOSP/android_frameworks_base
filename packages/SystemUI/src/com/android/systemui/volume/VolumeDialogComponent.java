@@ -24,6 +24,7 @@ import android.media.AudioManager;
 import android.media.VolumePolicy;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.WindowManager.LayoutParams;
 
 import com.android.settingslib.applications.InterestingConfigChanges;
@@ -62,8 +63,9 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
     private final InterestingConfigChanges mConfigChanges = new InterestingConfigChanges(
             ActivityInfo.CONFIG_FONT_SCALE | ActivityInfo.CONFIG_LOCALE
             | ActivityInfo.CONFIG_ASSETS_PATHS);
-    private final Extension mExtension;
+    private Extension mExtension;
     private VolumeDialog mDialog;
+    private final Handler mMainHandler;
     private VolumePolicy mVolumePolicy = new VolumePolicy(
             DEFAULT_VOLUME_DOWN_TO_ENTER_SILENT,  // volumeDownToEnterSilent
             DEFAULT_VOLUME_UP_TO_EXIT_SILENT,  // volumeUpToExitSilent
@@ -74,11 +76,23 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
     public VolumeDialogComponent(SystemUI sysui, Context context, Handler handler) {
         mSysui = sysui;
         mContext = context;
+        mMainHandler = handler != null ? handler : new Handler(Looper.getMainLooper());
         mController = (VolumeDialogControllerImpl) Dependency.get(VolumeDialogController.class);
         mController.setUserActivityListener(this);
         // Allow plugins to reference the VolumeDialogController.
         Dependency.get(PluginDependencyProvider.class)
                 .allowPluginDependency(VolumeDialogController.class);
+        mController.addCallback(mLazyDialogCallback, mMainHandler);
+        applyConfiguration();
+        Dependency.get(TunerService.class).addTunable(this, VOLUME_DOWN_SILENT, VOLUME_UP_SILENT,
+                VOLUME_SILENT_DO_NOT_DISTURB);
+    }
+
+    public void ensureDialog() {
+        if (mExtension != null) {
+            return;
+        }
+        mController.removeCallback(mLazyDialogCallback);
         mExtension = Dependency.get(ExtensionController.class).newExtension(VolumeDialog.class)
                 .withPlugin(VolumeDialog.class)
                 .withDefault(this::createDefault)
@@ -89,9 +103,6 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
                     mDialog = dialog;
                     mDialog.init(LayoutParams.TYPE_VOLUME_OVERLAY, mVolumeDialogCallback);
                 }).build();
-        applyConfiguration();
-        Dependency.get(TunerService.class).addTunable(this, VOLUME_DOWN_SILENT, VOLUME_UP_SILENT,
-                VOLUME_SILENT_DO_NOT_DISTURB);
     }
 
     private VolumeDialog createDefault() {
@@ -151,7 +162,7 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
-        if (mConfigChanges.applyNewConfig(mContext.getResources())) {
+        if (mConfigChanges.applyNewConfig(mContext.getResources()) && mExtension != null) {
             mExtension.reload();
         }
     }
@@ -180,6 +191,23 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
         Dependency.get(ActivityStarter.class).startActivity(intent,
                 true /* onlyProvisioned */, true /* dismissShade */);
     }
+
+    private final VolumeDialogController.Callbacks mLazyDialogCallback =
+            new VolumeDialogController.Callbacks() {
+        @Override
+        public void onShowRequested(int reason) {
+            ensureDialog();
+        }
+        @Override public void onDismissRequested(int reason) {}
+        @Override public void onStateChanged(VolumeDialogController.State state) {}
+        @Override public void onLayoutDirectionChanged(int layoutDirection) {}
+        @Override public void onConfigurationChanged() {}
+        @Override public void onShowVibrateHint() {}
+        @Override public void onShowSilentHint() {}
+        @Override public void onScreenOff() {}
+        @Override public void onShowSafetyWarning(int flags) {}
+        @Override public void onAccessibilityModeChanged(Boolean showA11yStream) {}
+    };
 
     private final VolumeDialogImpl.Callback mVolumeDialogCallback = new VolumeDialogImpl.Callback() {
         @Override

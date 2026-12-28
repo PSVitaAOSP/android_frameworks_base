@@ -47,6 +47,14 @@ public class VolumeUI extends SystemUI {
         setDefaultVolumeController();
     }
 
+    @Override
+    protected void onBootCompleted() {
+        super.onBootCompleted();
+        if (mEnabled && mVolumeComponent != null) {
+            mVolumeComponent.ensureDialog();
+        }
+    }
+
     private VolumeComponent getVolumeComponent() {
         return mVolumeComponent;
     }
