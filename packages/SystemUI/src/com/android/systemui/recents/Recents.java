@@ -265,7 +265,10 @@ public class Recents extends SystemUI
         } catch (RemoteException e) {
         }
 
-        int recentsGrowTarget = getComponent(Divider.class).getView().growsRecents();
+        Divider divider = getComponent(Divider.class);
+        int recentsGrowTarget = (divider != null && divider.getView() != null)
+                ? divider.getView().growsRecents()
+                : com.android.systemui.stackdivider.DividerView.INVALID_RECENTS_GROW_TARGET;
 
         int currentUser = sSystemServicesProxy.getCurrentUser();
         if (sSystemServicesProxy.isSystemUser(currentUser)) {
@@ -340,7 +343,10 @@ public class Recents extends SystemUI
             return;
         }
 
-        int growTarget = getComponent(Divider.class).getView().growsRecents();
+        Divider divider = getComponent(Divider.class);
+        int growTarget = (divider != null && divider.getView() != null)
+                ? divider.getView().growsRecents()
+                : com.android.systemui.stackdivider.DividerView.INVALID_RECENTS_GROW_TARGET;
 
         int currentUser = sSystemServicesProxy.getCurrentUser();
         if (sSystemServicesProxy.isSystemUser(currentUser)) {
