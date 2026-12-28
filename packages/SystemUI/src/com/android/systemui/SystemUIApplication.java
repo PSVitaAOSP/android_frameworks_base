@@ -80,14 +80,8 @@ public class SystemUIApplication extends Application implements SysUiServiceProv
             StorageNotification.class,
             PowerUI.class,
             RingtonePlayer.class,
-            KeyboardUI.class,
-            PipUI.class,
-            ShortcutKeyDispatcher.class,
             VendorServices.class,
-            GarbageMonitor.Service.class,
-            LatencyTester.class,
             GlobalActionsComponent.class,
-            RoundedCorners.class,
     };
 
     /**
