@@ -1235,10 +1235,7 @@ public final class SystemServer {
             }
 
             if (!disableNonCoreServices) {
-                traceBeginAndSlog("StartDockObserver");
-                mSystemServiceManager.startService(DockObserver.class);
-                traceEnd();
-
+                // Vita: DockObserver omitted.
                 if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) {
                     traceBeginAndSlog("StartThermalObserver");
                     mSystemServiceManager.startService(THERMAL_OBSERVER_CLASS);
@@ -1310,9 +1307,7 @@ public final class SystemServer {
             mSystemServiceManager.startService(JobSchedulerService.class);
             traceEnd();
 
-            traceBeginAndSlog("StartSoundTrigger");
-            mSystemServiceManager.startService(SoundTriggerService.class);
-            traceEnd();
+            // Vita: SoundTriggerService omitted.
 
             if (!disableNonCoreServices) {
                 if (!disableTrustManager) {
@@ -1334,13 +1329,7 @@ public final class SystemServer {
                     traceEnd();
                 }
 
-                // We need to always start this service, regardless of whether the
-                // FEATURE_VOICE_RECOGNIZERS feature is set, because it needs to take care
-                // of initializing various settings.  It will internally modify its behavior
-                // based on that feature.
-                traceBeginAndSlog("StartVoiceRecognitionManager");
-                mSystemServiceManager.startService(VOICE_RECOGNITION_MANAGER_SERVICE_CLASS);
-                traceEnd();
+                // Vita: VoiceRecognitionManagerService omitted.
 
                 if (GestureLauncherService.isGestureLauncherEnabled(context.getResources())) {
                     traceBeginAndSlog("StartGestureLauncher");
@@ -1349,13 +1338,7 @@ public final class SystemServer {
                 }
             }
 
-            traceBeginAndSlog("StartDiskStatsService");
-            try {
-                ServiceManager.addService("diskstats", new DiskStatsService(context));
-            } catch (Throwable e) {
-                reportWtf("starting DiskStats Service", e);
-            }
-            traceEnd();
+            // Vita: DiskStatsService omitted.
 
             // timezone.RulesManagerService will prevent a device starting up if the chain of trust
             // required for safe time zone updates might be broken. RuleManagerService cannot do

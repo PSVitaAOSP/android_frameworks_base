@@ -40,7 +40,7 @@ import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 class ParallelPackageParser implements AutoCloseable {
 
     private static final int QUEUE_CAPACITY = 10;
-    private static final int MAX_THREADS = 4;
+    private static final int MAX_THREADS = 2;
 
     private final String[] mSeparateProcesses;
     private final boolean mOnlyCore;

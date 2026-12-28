@@ -1119,6 +1119,11 @@ public class PackageParser {
             // The nio2 Files API is a little better but is considerably more expensive.
             final StructStat pkg = android.system.Os.stat(packageFile.getAbsolutePath());
             final StructStat cache = android.system.Os.stat(cacheFile.getAbsolutePath());
+            final String path = packageFile.getAbsolutePath();
+            if (cache.st_size > 0 && (path.startsWith("/system/") || path.startsWith("/vendor/"))) {
+                // Read-only system/vendor caches are wiped on build fingerprint upgrade.
+                return true;
+            }
             return pkg.st_mtime < cache.st_mtime;
         } catch (ErrnoException ee) {
             // The most common reason why stat fails is that a given cache file doesn't

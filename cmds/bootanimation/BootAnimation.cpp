@@ -882,8 +882,8 @@ bool BootAnimation::playAnimation(const Animation& animation)
         }
 
         for (int r=0 ; !part.count || r<part.count ; r++) {
-            // Exit any non playuntil complete parts immediately
-            if(exitPending() && !part.playUntilComplete)
+            // Exit immediately when boot completes so bootanimation never stalls enable_screen
+            if (exitPending())
                 break;
 
             mCallbacks->playPart(i, part, r);
@@ -894,7 +894,10 @@ bool BootAnimation::playAnimation(const Animation& animation)
                     part.backgroundColor[2],
                     1.0f);
 
-            for (size_t j=0 ; j<fcount && (!exitPending() || part.playUntilComplete) ; j++) {
+            for (size_t j=0 ; j<fcount && !exitPending() ; j++) {
+                checkExit();
+                if (exitPending())
+                    break;
                 const Animation::Frame& frame(part.frames[j]);
                 nsecs_t lastFrame = systemTime();
 
@@ -954,10 +957,11 @@ bool BootAnimation::playAnimation(const Animation& animation)
                 checkExit();
             }
 
-            usleep(part.pause * ns2us(frameDuration));
+            if (!exitPending() && part.pause > 0) {
+                usleep(part.pause * ns2us(frameDuration));
+            }
 
-            // For infinite parts, we've now played them at least once, so perhaps exit
-            if(exitPending() && !part.count)
+            if (exitPending())
                 break;
         }
 
