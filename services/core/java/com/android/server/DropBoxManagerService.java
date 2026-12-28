@@ -226,6 +226,12 @@ public final class DropBoxManagerService extends SystemService {
     }
 
     public void add(DropBoxManager.Entry entry) {
+        if (entry != null) entry.close();
+        return;
+    }
+
+    @SuppressWarnings("unused")
+    private void addUnused(DropBoxManager.Entry entry) {
         File temp = null;
         InputStream input = null;
         OutputStream output = null;

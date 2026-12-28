@@ -110,8 +110,8 @@ public class EntropyMixer extends Binder {
         loadInitialEntropy();
         addDeviceSpecificEntropy();
         addHwRandomEntropy();
-        writeEntropy();
-        scheduleEntropyWriter();
+        mHandler.removeMessages(ENTROPY_WHAT);
+        mHandler.sendEmptyMessageDelayed(ENTROPY_WHAT, 60 * 1000);
         IntentFilter broadcastFilter = new IntentFilter(Intent.ACTION_SHUTDOWN);
         broadcastFilter.addAction(Intent.ACTION_POWER_CONNECTED);
         broadcastFilter.addAction(Intent.ACTION_REBOOT);
