@@ -27,7 +27,7 @@
 // HWUI_ENABLE_OPENGL_VALIDATION when building HWUI. Similarly if
 // HWUI_ENABLE_OPENGL_VALIDATION is set then this is always DEBUG_LEVEL_HIGH
 #ifndef DEBUG_OPENGL
-#define DEBUG_OPENGL DEBUG_LEVEL_LOW
+#define DEBUG_OPENGL DEBUG_LEVEL_NONE
 #endif
 
 // Turn on to enable initialization information

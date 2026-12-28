@@ -68,6 +68,7 @@ void BakedOpRenderer::startRepaintLayer(OffscreenBuffer* offscreenBuffer, const 
             offscreenBuffer->texture.id(), 0);
     GL_CHECKPOINT(LOW);
 
+#if DEBUG_OPENGL
     int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     LOG_ALWAYS_FATAL_IF(status != GL_FRAMEBUFFER_COMPLETE,
             "framebuffer incomplete, status %d, textureId %d, size %dx%d",
@@ -75,6 +76,7 @@ void BakedOpRenderer::startRepaintLayer(OffscreenBuffer* offscreenBuffer, const 
             offscreenBuffer->texture.id(),
             offscreenBuffer->texture.width(),
             offscreenBuffer->texture.height());
+#endif
 
     // Change the viewport & ortho projection
     setViewport(offscreenBuffer->viewportWidth, offscreenBuffer->viewportHeight);
