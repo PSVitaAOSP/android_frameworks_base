@@ -148,7 +148,9 @@ private:
     FontRenderer* mState;
     FontDescription mDescription;
 
-    // Cache of glyphs
+    // Cache of glyphs (direct-indexed fast path for low glyph IDs)
+    static constexpr size_t kFastGlyphCount = 256;
+    CachedGlyphInfo* mFastGlyphs[kFastGlyphCount];
     DefaultKeyedVector<glyph_t, CachedGlyphInfo*> mCachedGlyphs;
 
     bool mIdentityTransform;

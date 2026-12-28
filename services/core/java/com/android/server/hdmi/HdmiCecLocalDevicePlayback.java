@@ -102,6 +102,11 @@ final class HdmiCecLocalDevicePlayback extends HdmiCecLocalDevice {
     @ServiceThreadOnly
     void oneTouchPlay(IHdmiControlCallback callback) {
         assertRunOnServiceThread();
+        final int physAddr = mService.getPhysicalAddress();
+        if (physAddr < 0 || physAddr == Constants.INVALID_PHYSICAL_ADDRESS) {
+            invokeCallback(callback, HdmiControlManager.RESULT_TARGET_NOT_AVAILABLE);
+            return;
+        }
         List<OneTouchPlayAction> actions = getActions(OneTouchPlayAction.class);
         if (!actions.isEmpty()) {
             Slog.i(TAG, "oneTouchPlay already in progress");
@@ -121,6 +126,11 @@ final class HdmiCecLocalDevicePlayback extends HdmiCecLocalDevice {
     @ServiceThreadOnly
     void queryDisplayStatus(IHdmiControlCallback callback) {
         assertRunOnServiceThread();
+        final int physAddr = mService.getPhysicalAddress();
+        if (physAddr < 0 || physAddr == Constants.INVALID_PHYSICAL_ADDRESS) {
+            invokeCallback(callback, HdmiControlManager.RESULT_TARGET_NOT_AVAILABLE);
+            return;
+        }
         List<DevicePowerStatusAction> actions = getActions(DevicePowerStatusAction.class);
         if (!actions.isEmpty()) {
             Slog.i(TAG, "queryDisplayStatus already in progress");
@@ -157,6 +167,7 @@ final class HdmiCecLocalDevicePlayback extends HdmiCecLocalDevice {
             mService.wakeUp();
         }
         if (!connected) {
+            removeAction(OneTouchPlayAction.class);
             getWakeLock().release();
         }
     }

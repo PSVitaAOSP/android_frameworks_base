@@ -39,7 +39,7 @@ namespace uirenderer {
 ///////////////////////////////////////////////////////////////////////////////
 
 Font::Font(FontRenderer* state, const Font::FontDescription& desc) :
-        mState(state), mDescription(desc) { }
+        mState(state), mDescription(desc), mFastGlyphs{} { }
 
 Font::FontDescription::FontDescription(const SkPaint* paint, const SkMatrix& rasterMatrix)
         : mLookupTransform(rasterMatrix) {
@@ -275,7 +275,9 @@ void Font::drawCachedGlyph(CachedGlyphInfo* glyph, float x, float hOffset, float
 }
 
 CachedGlyphInfo* Font::getCachedGlyph(const SkPaint* paint, glyph_t textUnit, bool precaching) {
-    CachedGlyphInfo* cachedGlyph = mCachedGlyphs.valueFor(textUnit);
+    CachedGlyphInfo* cachedGlyph = (textUnit < kFastGlyphCount)
+            ? mFastGlyphs[textUnit]
+            : mCachedGlyphs.valueFor(textUnit);
     if (cachedGlyph) {
         // Is the glyph still in texture cache?
         if (!cachedGlyph->mIsValid) {
@@ -469,6 +471,9 @@ void Font::updateGlyphCache(const SkPaint* paint, const SkGlyph& skiaGlyph,
 
 CachedGlyphInfo* Font::cacheGlyph(const SkPaint* paint, glyph_t glyph, bool precaching) {
     CachedGlyphInfo* newGlyph = new CachedGlyphInfo();
+    if (glyph < kFastGlyphCount) {
+        mFastGlyphs[glyph] = newGlyph;
+    }
     mCachedGlyphs.add(glyph, newGlyph);
 
     SkSurfaceProps surfaceProps(0, kUnknown_SkPixelGeometry);
