@@ -36,12 +36,16 @@ using namespace android;
 static const char* const kClassPathName = "android/media/JetPlayer";
 
 // ----------------------------------------------------------------------------
+// Each file has its own fields_t: keep them out of the one-definition
+// rule (ThinLTO unifies debug-info types by their mangled name).
+namespace {
 struct fields_t {
     // these fields provide access from C++ to the...
     jclass    jetClass;              // JetPlayer java class global ref
     jmethodID postNativeEventInJava; // java method to post events to the Java thread from native
     jfieldID  nativePlayerInJavaObj; // stores in Java the native JetPlayer object
 };
+}  // namespace
 
 static fields_t javaJetPlayerFields;
 

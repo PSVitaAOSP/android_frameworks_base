@@ -70,9 +70,13 @@ static struct metadata_java_key_offsets_t {
     jmethodID mArrayListAdd;
 } gMetadataOffsets;
 
+// Each file has its own fields_t: keep them out of the one-definition
+// rule (ThinLTO unifies debug-info types by their mangled name).
+namespace {
 struct fields_t {
     jfieldID    metadata_ptr;
 };
+}  // namespace
 
 static fields_t fields;
 

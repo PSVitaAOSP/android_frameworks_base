@@ -38,11 +38,15 @@ using android::hardware::hidl_string;
 
 namespace android {
 
+// Each file has its own fields_t: keep them out of the one-definition
+// rule (ThinLTO unifies debug-info types by their mangled name).
+namespace {
 static struct fields_t {
     jfieldID contextID;
     jmethodID constructID;
 
 } gFields;
+}  // namespace
 
 // static
 void JHwBlob::InitClass(JNIEnv *env) {

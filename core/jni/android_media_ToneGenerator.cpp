@@ -33,9 +33,13 @@
 
 using namespace android;
 
+// Each file has its own fields_t: keep them out of the one-definition
+// rule (ThinLTO unifies debug-info types by their mangled name).
+namespace {
 struct fields_t {
     jfieldID context;
 };
+}  // namespace
 static fields_t fields;
 
 static jboolean android_media_ToneGenerator_startTone(JNIEnv *env, jobject thiz, jint toneType, jint durationMs) {
