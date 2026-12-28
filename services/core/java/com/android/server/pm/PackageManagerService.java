@@ -10949,6 +10949,9 @@ public class PackageManagerService extends IPackageManager.Stub
         // them in the case where we're not upgrading or booting for the first time.
         String primaryCpuAbiFromSettings = null;
         String secondaryCpuAbiFromSettings = null;
+        // A package added to or changed on /system since the last boot (GApps installed from
+        // recovery) has no ABI in settings: derive it as on a first boot.
+        boolean deriveAbi = (scanFlags & SCAN_FIRST_BOOT_OR_UPGRADE) != 0;
 
         final PackageParser.Package oldPkg;
 
@@ -11030,9 +11033,12 @@ public class PackageManagerService extends IPackageManager.Stub
 
             if ((scanFlags & SCAN_FIRST_BOOT_OR_UPGRADE) == 0) {
                 PackageSetting foundPs = mSettings.getPackageLPr(pkg.packageName);
-                if (foundPs != null) {
+                if (foundPs != null
+                        && foundPs.timeStamp == getLastModifiedTime(pkg, scanFile)) {
                     primaryCpuAbiFromSettings = foundPs.primaryCpuAbiString;
                     secondaryCpuAbiFromSettings = foundPs.secondaryCpuAbiString;
+                } else {
+                    deriveAbi = true;
                 }
             }
 
@@ -11245,7 +11251,7 @@ public class PackageManagerService extends IPackageManager.Stub
         final String cpuAbiOverride = deriveAbiOverride(pkg.cpuAbiOverride, pkgSetting);
 
         if ((scanFlags & SCAN_NEW_INSTALL) == 0) {
-            if ((scanFlags & SCAN_FIRST_BOOT_OR_UPGRADE) != 0) {
+            if (deriveAbi) {
                 Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "derivePackageAbi");
                 final boolean extractNativeLibs = !pkg.isLibrary();
                 derivePackageAbi(pkg, scanFile, cpuAbiOverride, extractNativeLibs,
