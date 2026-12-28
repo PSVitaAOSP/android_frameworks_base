@@ -67,6 +67,12 @@ Program::Program(const ProgramDescription& description, const char* vertex, cons
                 LOG_ALWAYS_FATAL("Error while linking shaders");
             } else {
                 mInitialized = true;
+                // The linked program is all that is used from here on, and a driver
+                // keeps what it compiled for a shader object while the object exists.
+                glDetachShader(mProgramId, mVertexShader);
+                glDetachShader(mProgramId, mFragmentShader);
+                glDeleteShader(mVertexShader);
+                glDeleteShader(mFragmentShader);
             }
         } else {
             glDeleteShader(mVertexShader);
@@ -81,15 +87,6 @@ Program::Program(const ProgramDescription& description, const char* vertex, cons
 
 Program::~Program() {
     if (mInitialized) {
-        // This would ideally happen after linking the program
-        // but Tegra drivers, especially when perfhud is enabled,
-        // sometimes crash if we do so
-        glDetachShader(mProgramId, mVertexShader);
-        glDetachShader(mProgramId, mFragmentShader);
-
-        glDeleteShader(mVertexShader);
-        glDeleteShader(mFragmentShader);
-
         glDeleteProgram(mProgramId);
     }
 }
