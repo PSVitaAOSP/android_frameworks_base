@@ -76,10 +76,16 @@ public class SystemUIApplication extends Application implements SysUiServiceProv
             Recents.class,
             VolumeUI.class,
             SystemBars.class,
+            VendorServices.class,
+    };
+
+    /**
+     * Services not required for the status bar's first draw; started on BOOT_COMPLETED.
+     */
+    private final Class<?>[] DEFERRED_SERVICES = new Class[] {
             StorageNotification.class,
             PowerUI.class,
             RingtonePlayer.class,
-            VendorServices.class,
             GlobalActionsComponent.class,
     };
 
@@ -96,8 +102,9 @@ public class SystemUIApplication extends Application implements SysUiServiceProv
     /**
      * Hold a reference on the stuff we start.
      */
-    private final SystemUI[] mServices = new SystemUI[SERVICES.length];
+    private final SystemUI[] mServices = new SystemUI[SERVICES.length + DEFERRED_SERVICES.length];
     private boolean mServicesStarted;
+    private boolean mDeferredServicesStarted;
     private boolean mBootCompleted;
     private final Map<Class<?>, Object> mComponents = new HashMap<>();
 
@@ -125,8 +132,11 @@ public class SystemUIApplication extends Application implements SysUiServiceProv
                     if (mServicesStarted) {
                         final int N = mServices.length;
                         for (int i = 0; i < N; i++) {
-                            mServices[i].onBootCompleted();
+                            if (mServices[i] != null) {
+                                mServices[i].onBootCompleted();
+                            }
                         }
+                        startDeferredServices();
                     }
                 }
             }, filter);
@@ -250,6 +260,44 @@ public class SystemUIApplication extends Application implements SysUiServiceProv
                 }, OverlayPlugin.class, true /* Allow multiple plugins */);
 
         mServicesStarted = true;
+        if (services == SERVICES && mBootCompleted) {
+            startDeferredServices();
+        }
+    }
+
+    private void startDeferredServices() {
+        if (mDeferredServicesStarted) {
+            return;
+        }
+        mDeferredServicesStarted = true;
+        TimingsTraceLog log = new TimingsTraceLog("SystemUIBootTiming",
+                Trace.TRACE_TAG_APP);
+        log.traceBegin("StartDeferredServices");
+        for (int i = 0; i < DEFERRED_SERVICES.length; i++) {
+            Class<?> cl = DEFERRED_SERVICES[i];
+            int slot = SERVICES.length + i;
+            if (DEBUG) Log.d(TAG, "loading deferred: " + cl);
+            log.traceBegin("StartServices" + cl.getSimpleName());
+            long ti = System.currentTimeMillis();
+            try {
+                Object newService = SystemUIFactory.getInstance().createInstance(cl);
+                mServices[slot] = (SystemUI) ((newService == null) ? cl.newInstance() : newService);
+            } catch (IllegalAccessException ex) {
+                throw new RuntimeException(ex);
+            } catch (InstantiationException ex) {
+                throw new RuntimeException(ex);
+            }
+            mServices[slot].mContext = this;
+            mServices[slot].mComponents = mComponents;
+            mServices[slot].start();
+            mServices[slot].onBootCompleted();
+            log.traceEnd();
+            ti = System.currentTimeMillis() - ti;
+            if (ti > 1000) {
+                Log.w(TAG, "Initialization of " + cl.getName() + " took " + ti + " ms");
+            }
+        }
+        log.traceEnd();
     }
 
     @Override
