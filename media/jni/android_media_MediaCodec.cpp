@@ -111,6 +111,9 @@ struct fields_t {
     jfieldID cryptoInfoPatternID;
     jfieldID patternEncryptBlocksID;
     jfieldID patternSkipBlocksID;
+    jclass bufferInfoClass;
+    jmethodID bufferInfoCtor;
+    jmethodID bufferInfoSet;
 };
 
 static fields_t gFields;
@@ -369,11 +372,8 @@ status_t JMediaCodec::dequeueOutputBuffer(
         return err;
     }
 
-    ScopedLocalRef<jclass> clazz(
-            env, env->FindClass("android/media/MediaCodec$BufferInfo"));
-
-    jmethodID method = env->GetMethodID(clazz.get(), "set", "(IIJI)V");
-    env->CallVoidMethod(bufferInfo, method, (jint)offset, (jint)size, timeUs, flags);
+    env->CallVoidMethod(bufferInfo, gFields.bufferInfoSet,
+            (jint)offset, (jint)size, timeUs, flags);
 
     return OK;
 }
@@ -706,12 +706,7 @@ void JMediaCodec::handleCallback(const sp<AMessage> &msg) {
             CHECK(msg->findInt64("timeUs", &timeUs));
             CHECK(msg->findInt32("flags", (int32_t *)&flags));
 
-            ScopedLocalRef<jclass> clazz(
-                    env, env->FindClass("android/media/MediaCodec$BufferInfo"));
-            jmethodID ctor = env->GetMethodID(clazz.get(), "<init>", "()V");
-            jmethodID method = env->GetMethodID(clazz.get(), "set", "(IIJI)V");
-
-            obj = env->NewObject(clazz.get(), ctor);
+            obj = env->NewObject(gFields.bufferInfoClass, gFields.bufferInfoCtor);
 
             if (obj == NULL) {
                 if (env->ExceptionCheck()) {
@@ -722,7 +717,8 @@ void JMediaCodec::handleCallback(const sp<AMessage> &msg) {
                 return;
             }
 
-            env->CallVoidMethod(obj, method, (jint)offset, (jint)size, timeUs, flags);
+            env->CallVoidMethod(obj, gFields.bufferInfoSet,
+                    (jint)offset, (jint)size, timeUs, flags);
             break;
         }
 
@@ -1746,6 +1742,16 @@ static void android_media_MediaCodec_native_init(JNIEnv *env) {
                 clazz.get(), "postEventFromNative", "(IIILjava/lang/Object;)V");
 
     CHECK(gFields.postEventFromNativeID != NULL);
+
+    ScopedLocalRef<jclass> bufferInfoClazz(
+            env, env->FindClass("android/media/MediaCodec$BufferInfo"));
+    CHECK(bufferInfoClazz.get() != NULL);
+    gFields.bufferInfoClass = (jclass)env->NewGlobalRef(bufferInfoClazz.get());
+    CHECK(gFields.bufferInfoClass != NULL);
+    gFields.bufferInfoCtor = env->GetMethodID(gFields.bufferInfoClass, "<init>", "()V");
+    CHECK(gFields.bufferInfoCtor != NULL);
+    gFields.bufferInfoSet = env->GetMethodID(gFields.bufferInfoClass, "set", "(IIJI)V");
+    CHECK(gFields.bufferInfoSet != NULL);
 
     jfieldID field;
     field = env->GetStaticFieldID(clazz.get(), "CRYPTO_MODE_UNENCRYPTED", "I");
