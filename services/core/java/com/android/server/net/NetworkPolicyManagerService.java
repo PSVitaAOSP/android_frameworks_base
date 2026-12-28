@@ -654,6 +654,8 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
             if (!isBandwidthControlEnabled()) {
                 Slog.w(TAG, "bandwidth controls disabled, unable to enforce policy");
+                // nothing more to set up: systemReady() need not wait out its timeout
+                initCompleteSignal.countDown();
                 return;
             }
 
