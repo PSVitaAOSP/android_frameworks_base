@@ -103,35 +103,10 @@ public final class DropBoxManagerService extends SystemService {
     private int mCachedQuotaBlocks = 0;  // Space we can use: computed from free space, etc.
     private long mCachedQuotaUptimeMillis = 0;
 
-    private volatile boolean mBooted = false;
-
     // Provide a way to perform sendBroadcast asynchronously to avoid deadlocks.
     private final Handler mHandler;
 
     private int mMaxFiles = -1; // -1 means uninitialized.
-
-    /** Receives events that might indicate a need to clean up files. */
-    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            // For ACTION_DEVICE_STORAGE_LOW:
-            mCachedQuotaUptimeMillis = 0;  // Force a re-check of quota size
-
-            // Run the initialization in the background (not this main thread).
-            // The init() and trimToFit() methods are synchronized, so they still
-            // block other users -- but at least the onReceive() call can finish.
-            new Thread() {
-                public void run() {
-                    try {
-                        init();
-                        trimToFit();
-                    } catch (IOException e) {
-                        Slog.e(TAG, "Can't init", e);
-                    }
-                }
-            }.start();
-        }
-    };
 
     private final IDropBoxManagerService.Stub mStub = new IDropBoxManagerService.Stub() {
         @Override
@@ -198,9 +173,6 @@ public final class DropBoxManagerService extends SystemService {
 
     @Override
     public void onBootPhase(int phase) {
-        if (phase == PHASE_BOOT_COMPLETED) {
-            mBooted = true;
-        }
     }
 
     /** Retrieves the binder stub -- for test instances */
@@ -221,6 +193,11 @@ public final class DropBoxManagerService extends SystemService {
     }
 
     public synchronized void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        pw.println("DropBox disabled.");
+    }
+
+    @SuppressWarnings("unused")
+    private synchronized void dumpUnused(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (!DumpUtils.checkDumpAndUsageStatsPermission(getContext(), TAG, pw)) return;
 
         try {
