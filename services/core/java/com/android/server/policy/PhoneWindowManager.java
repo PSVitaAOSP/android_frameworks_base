@@ -2169,7 +2169,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         mHandler = new PolicyHandler();
         mCameraManager = (CameraManager) mContext.getSystemService(Context.CAMERA_SERVICE);
-        mCameraManager.registerTorchCallback(new TorchModeCallback(), mHandler);
+        // Devices without a flash have no torch to track; registering anyway makes
+        // CameraManager poll for cameraserver until it starts.
+        if (mContext.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_CAMERA_FLASH)) {
+            mCameraManager.registerTorchCallback(new TorchModeCallback(), mHandler);
+        }
         mWakeGestureListener = new MyWakeGestureListener(mContext, mHandler);
         mOrientationListener = new MyOrientationListener(mContext, mHandler);
         try {

@@ -68,6 +68,10 @@ public class FlashlightControllerImpl implements FlashlightController {
     }
 
     private void tryInitCamera() {
+        if (!mContext.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_CAMERA_FLASH)) {
+            return;
+        }
         try {
             mCameraId = getCameraId();
         } catch (Throwable e) {
