@@ -861,13 +861,15 @@ public class AudioService extends IAudioService.Stub
 
         if (mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_HDMI_CEC)) {
             mHdmiManager = mContext.getSystemService(HdmiControlManager.class);
-            synchronized (mHdmiManager) {
-                mHdmiTvClient = mHdmiManager.getTvClient();
-                if (mHdmiTvClient != null) {
-                    mFixedVolumeDevices &= ~AudioSystem.DEVICE_ALL_HDMI_SYSTEM_AUDIO_AND_SPEAKER;
+            if (mHdmiManager != null) {
+                synchronized (mHdmiManager) {
+                    mHdmiTvClient = mHdmiManager.getTvClient();
+                    if (mHdmiTvClient != null) {
+                        mFixedVolumeDevices &= ~AudioSystem.DEVICE_ALL_HDMI_SYSTEM_AUDIO_AND_SPEAKER;
+                    }
+                    mHdmiPlaybackClient = mHdmiManager.getPlaybackClient();
+                    mHdmiCecSink = false;
                 }
-                mHdmiPlaybackClient = mHdmiManager.getPlaybackClient();
-                mHdmiCecSink = false;
             }
         }
 
